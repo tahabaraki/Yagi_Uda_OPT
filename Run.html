@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>طراحی و بهینه‌سازی آنتن یاگی-یودا (گیرنده)</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link href="https://cdn.jsdelivr.net/npm/vazirmatn@33.0.3/Vazirmatn-font-face.css" rel="stylesheet">
+<style>
+:root{--bg:#f3f6fb;--card:#fff;--ink:#14233b;--muted:#5b6b82;--line:#dbe3ef;--accent:#1f5fbf;--accent-soft:#e6efff;--ok:#0e8f7a;--warn:#a85d00;--warn-bg:#fff4e0;--bad:#c0392b;--bad-bg:#fdeceb;--shadow:0 2px 14px rgba(20,35,59,.07)}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1522;--card:#16202f;--ink:#e6edf7;--muted:#97a6bd;--line:#2a3850;--accent:#6aa5ff;--accent-soft:#1b2c48;--ok:#3ccfb4;--warn:#f0b35c;--warn-bg:#35280f;--bad:#ff8a7d;--bad-bg:#3a1d1b;--shadow:none}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Vazirmatn,Tahoma,"Segoe UI",sans-serif;line-height:1.85;font-size:15px}
+.wrap{max-width:980px;margin:0 auto;padding:18px 14px 60px}
+header.top{text-align:center;padding:26px 8px 8px}
+header.top h1{margin:0 0 6px;font-size:26px;color:var(--accent)}
+header.top p{margin:0;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:22px 22px 18px;margin-top:16px}
+.card h2{margin:0 0 4px;font-size:19px}
+.card .sub{color:var(--muted);margin:0 0 16px}
+.stepper{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:18px;padding:0;list-style:none}
+.stepper li{display:flex;align-items:center;gap:7px;padding:5px 12px 5px 14px;border-radius:30px;background:var(--card);border:1px solid var(--line);color:var(--muted);font-size:13px;cursor:default}
+.stepper li b{display:inline-flex;width:22px;height:22px;border-radius:50%;background:var(--line);color:var(--ink);align-items:center;justify-content:center;font-size:12px}
+.stepper li.done{cursor:pointer;color:var(--ink)} .stepper li.done b{background:var(--ok);color:#fff}
+.stepper li.active{background:var(--accent);border-color:var(--accent);color:#fff} .stepper li.active b{background:#fff;color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px 18px}
+.field{display:flex;flex-direction:column;gap:4px}
+.field>label,.lbl{font-weight:600}
+input[type=number],select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 11px;width:100%;direction:ltr;text-align:left}
+select{direction:rtl;text-align:right}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
+.unit{display:flex;align-items:center;gap:8px} .unit span{color:var(--muted);white-space:nowrap;font-size:13px}
+.hint{color:var(--muted);font-size:13px}
+.err{color:var(--bad);font-size:13px;min-height:0}
+.badge{display:inline-block;padding:1px 10px;border-radius:20px;font-size:12px;background:var(--accent-soft);color:var(--accent)}
+.badge.warn{background:var(--warn-bg);color:var(--warn)} .badge.ok{background:rgba(14,143,122,.13);color:var(--ok)}
+.opts{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0}
+.opt{flex:1 1 200px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;background:var(--bg)}
+.opt:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.opt input{margin-inline-end:8px}
+.opt small{display:block;color:var(--muted)}
+.sub-fields{margin:8px 0 2px;padding:12px;border:1px dashed var(--line);border-radius:12px}
+details.info{margin:8px 0;background:var(--bg);border-radius:10px;padding:6px 12px;border:1px solid var(--line)}
+details.info summary{cursor:pointer;color:var(--accent);font-size:13px}
+details.info p{margin:6px 0;font-size:13.5px;color:var(--muted)}
+.chk{display:flex;gap:10px;align-items:flex-start;margin:10px 0}
+.chk input{margin-top:7px}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:18px}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 20px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.danger{color:var(--bad);border-color:var(--bad)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.step{display:none} .step.on{display:block}
+.sum{width:100%;border-collapse:collapse} .sum td{padding:6px 8px;border-bottom:1px solid var(--line)} .sum td:first-child{color:var(--muted);width:42%}
+.box{border-radius:12px;padding:10px 14px;margin:12px 0;font-size:14px}
+.box.warn{background:var(--warn-bg);color:var(--warn)} .box.bad{background:var(--bad-bg);color:var(--bad)} .box.info{background:var(--accent-soft);color:var(--ink)}
+/* progress */
+.prow{display:grid;grid-template-columns:150px 1fr 190px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.bar{height:9px;background:var(--line);border-radius:6px;overflow:hidden} .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+.bar.done i{background:var(--ok)}
+.big{height:14px}
+/* results */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
+.kpi{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.kpi small{color:var(--muted);display:block;font-size:12.5px}
+.kpi b{font-size:21px;direction:ltr;display:inline-block}
+.kpi.main{background:var(--accent);border-color:var(--accent);color:#fff} .kpi.main small{color:#dbe8ff}
+.tbl{width:100%;border-collapse:collapse;font-size:13.5px;margin:8px 0}
+.tbl th,.tbl td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+.tbl th{background:var(--accent-soft);font-weight:600}
+.tbl td.l{text-align:right}
+.tbl tr.best td{background:rgba(14,143,122,.12);font-weight:600}
+.tbl td.num{direction:ltr}
+.scroll{overflow-x:auto}
+.plots{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.plot{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:8px;text-align:center}
+.plot h4{margin:2px 0 0;font-size:14px}
+svg{direction:ltr}
+svg text{font-family:Vazirmatn,Tahoma,sans-serif;fill:var(--muted)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+footer.note{color:var(--muted);font-size:12.5px;text-align:center;margin-top:26px}
+#view-result,#view-run{display:none}
+@media (max-width:640px){.prow{grid-template-columns:1fr}.card{padding:16px 14px}.stepper li span{display:none}.stepper li.active span{display:inline}}
+@media print{body{background:#fff;color:#000}.stepper,.actions,.nav,header.top p,#view-wizard,#view-run,.noprint{display:none!important}.card{box-shadow:none;break-inside:avoid;border:1px solid #ccc}:root{--bg:#fff;--card:#fff;--ink:#000;--muted:#444;--line:#ccc}.kpi.main{background:#eee;color:#000}.kpi.main small{color:#333}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <h1>طراحی و بهینه‌سازی آنتن یاگی-یودا</h1>
+  <p>برای آنتن گیرنده؛ مشخصات را قدم‌به‌قدم وارد کنید تا بهترین تعداد المنت، طول‌ها، فاصله‌ها و قطرها محاسبه شود.</p>
+</header>
+
+<ol class="stepper" id="stepper"></ol>
+
+<!-- ======================= WIZARD ======================= -->
+<div id="view-wizard">
+
+<section class="card step on" data-title="مشخصات کلی">
+  <h2>۱. مشخصات کلی</h2>
+  <p class="sub">فرکانس کاری و امپدانس گیرنده (یا خط تغذیه) را وارد کنید.</p>
+  <div class="grid">
+    <div class="field">
+      <label for="freq">فرکانس مرکزی</label>
+      <div class="unit"><input id="freq" type="number" step="any" value="144"><span>MHz</span></div>
+      <div class="hint">طول موج: <b id="lamTxt">—</b></div>
+      <div class="err" id="e_freq"></div>
+    </div>
+    <div class="field">
+      <label for="z0sel">امپدانس گیرنده / خط تغذیه (Z₀)</label>
+      <select id="z0sel"><option value="50" selected>۵۰ اهم (کابل کواکسیال معمول)</option><option value="75">۷۵ اهم (تلویزیون / کابل ۷۵)</option><option value="custom">مقدار دلخواه…</option></select>
+      <div class="unit" id="z0box" style="display:none"><input id="z0" type="number" step="any" value="50"><span>Ω</span></div>
+      <div class="err" id="e_z0"></div>
+    </div>
+  </div>
+  <details class="info"><summary>این‌ها چه تأثیری دارند؟</summary>
+    <p>همه‌چیز بر حسب طول موج محاسبه می‌شود؛ فرکانس فقط برای تبدیل نتایج به میلی‌متر لازم است. امپدانس Z₀ برای حساب‌کردن عدم‌تطبیق (SWR) و «بهرهٔ واقعی» استفاده می‌شود: هرچه امپدانس آنتن از Z₀ دورتر باشد، بخشی از توان دریافتی برگشت می‌خورد.</p></details>
+</section>
+
+<section class="card step" data-title="تعداد المنت‌ها">
+  <h2>۲. تعداد ریفلکتور و دایرکتور</h2>
+  <p class="sub">می‌توانید تعداد را ثابت کنید یا بگذارید برنامه چند حالت را مقایسه و بهترین را انتخاب کند.</p>
+  <div class="lbl">ریفلکتور (المنت پشت)</div>
+  <div class="opts" id="refOpts">
+    <label class="opt"><input type="radio" name="ref" value="1" checked>۱ ریفلکتور<small>حالت معمول</small></label>
+    <label class="opt"><input type="radio" name="ref" value="2">۲ ریفلکتور<small>کمی F/B بهتر، بوم بلندتر</small></label>
+    <label class="opt"><input type="radio" name="ref" value="12">مقایسهٔ ۱ و ۲<small>زمان اجرا دو برابر</small></label>
+  </div>
+  <div class="lbl" style="margin-top:14px">دایرکتور (المنت‌های جلو)</div>
+  <div class="opts">
+    <label class="opt"><input type="radio" name="dirmode" value="fixed" checked>تعداد ثابت<small>مثلاً ۵ دایرکتور</small></label>
+    <label class="opt"><input type="radio" name="dirmode" value="range">بازه<small>برنامه همهٔ حالت‌ها را مقایسه می‌کند</small></label>
+  </div>
+  <div class="sub-fields grid">
+    <div class="field" id="dirFixedBox"><label for="dirN">تعداد دایرکتور</label><input id="dirN" type="number" min="1" max="15" step="1" value="5"></div>
+    <div class="field" id="dirRangeBox" style="display:none"><label>از چند تا چند دایرکتور؟</label>
+      <div class="unit"><input id="dirMin" type="number" min="1" max="15" step="1" value="2"><span>تا</span><input id="dirMax" type="number" min="1" max="15" step="1" value="8"></div></div>
+  </div>
+  <div class="err" id="e_dirs"></div>
+  <div class="box info" id="countInfo"></div>
+  <details class="info"><summary>چند المنت انتخاب کنم؟</summary>
+    <p>با افزودن دایرکتور، بهره بالا می‌رود ولی با شیب کمتر و بوم بلندتر. حالت «بازه» جدول مقایسه‌ای (بهره بر حسب تعداد دایرکتور) می‌دهد که برای گزارش و تصمیم‌گیری مفید است. دایرکتور بیش از ۸ تا ۱۰ عدد زمان محاسبه را زیاد می‌کند.</p></details>
+</section>
+
+<section class="card step" data-title="قطر المان‌ها">
+  <h2>۳. قطر المان‌ها</h2>
+  <p class="sub">قطر لوله یا میلهٔ المان‌ها (به میلی‌متر).</p>
+  <div class="grid">
+    <div class="field"><label for="dDriven">قطر المان تغذیه (Driven)</label><div class="unit"><input id="dDriven" type="number" step="any" value="8"><span>mm</span></div><div class="hint" id="rDriven"></div><div class="err" id="e_dDriven"></div></div>
+    <div class="field"><label for="dRefl">قطر ریفلکتور</label><div class="unit"><input id="dRefl" type="number" step="any" value="8"><span>mm</span></div><div class="hint" id="rRefl"></div><div class="err" id="e_dRefl"></div></div>
+  </div>
+  <div class="lbl" style="margin-top:14px">قطر دایرکتورها (همهٔ دایرکتورها قطر یکسان دارند)</div>
+  <div class="opts">
+    <label class="opt"><input type="radio" name="dirdiam" value="opt" checked>بهینه‌سازی شود<small>برنامه بهترین قطر را در بازه پیدا می‌کند</small></label>
+    <label class="opt"><input type="radio" name="dirdiam" value="fixed">قطر ثابت<small>مثلاً لولهٔ موجود در انبار</small></label>
+  </div>
+  <div class="sub-fields grid">
+    <div class="field" id="ddRange"><label>بازهٔ قطر</label><div class="unit"><input id="ddMin" type="number" step="any" value="4"><span>تا</span><input id="ddMax" type="number" step="any" value="12"><span>mm</span></div><div class="hint" id="rDD"></div></div>
+    <div class="field" id="ddFixed" style="display:none"><label for="ddFix">قطر دایرکتور</label><div class="unit"><input id="ddFix" type="number" step="any" value="6"><span>mm</span></div><div class="hint" id="rDF"></div></div>
+  </div>
+  <div class="err" id="e_dd"></div>
+  <details class="info"><summary>چرا محدودیت قطر دارم؟</summary>
+    <p>مدل محاسباتی «سیم نازک» است و برای نسبت قطر به طول موج تا حدود ۰٫۰۱۲ دقیق‌تر است. قطرهای ضخیم‌تر هم پذیرفته می‌شوند ولی هشدار می‌گیرید و نتایج (به‌ویژه امپدانس) باید با نرم‌افزار دیگری مثل NEC تأیید شود.</p></details>
+</section>
+
+<section class="card step" data-title="اهداف و قیدها">
+  <h2>۴. اهداف و قیدها</h2>
+  <p class="sub">هدف برنامه بیشینه‌کردن بهرهٔ واقعی است؛ قیدهای زیر را رعایت می‌کند.</p>
+  <div class="grid">
+    <div class="field"><label for="frMin">حداقل نسبت جلو به عقب (F/R)</label><div class="unit"><input id="frMin" type="number" step="any" value="15"><span>dB</span></div><div class="hint">عقب‌نشانی تداخل از پشت آنتن؛ ۱۵ تا ۲۵ dB معمول است.</div><div class="err" id="e_frMin"></div></div>
+  </div>
+  <div class="chk"><input type="checkbox" id="swrOn" checked><div style="flex:1"><label for="swrOn"><b>محدودیت SWR</b></label>
+    <div class="unit" style="max-width:240px"><input id="swrMax" type="number" step="any" value="2"><span>حداکثر</span></div><div class="err" id="e_swr"></div></div></div>
+  <div class="chk"><input type="checkbox" id="boomOn"><div style="flex:1"><label for="boomOn"><b>محدودیت طول بوم</b></label>
+    <div class="unit" style="max-width:240px"><input id="boomMax" type="number" step="any" value="3"><span>متر</span></div><div class="hint" id="boomLam"></div><div class="err" id="e_boom"></div></div></div>
+  <div class="chk"><input type="checkbox" id="bwOn"><div style="flex:1"><label for="bwOn"><b>طراحی برای پهنای باند</b></label>
+    <div class="unit" style="max-width:240px"><input id="bwPct" type="number" step="any" value="2"><span>± درصد فرکانس</span></div>
+    <div class="hint">طرح برای بدترین حالت در سه فرکانس f₀(1−p)، f₀، f₀(1+p) بهینه می‌شود (۳ برابر کندتر).</div><div class="err" id="e_bw"></div></div></div>
+  <details class="info"><summary>گزینه‌های پیشرفته</summary>
+    <div class="field" style="max-width:260px"><label for="elemCost">جریمه برای هر المنت</label><div class="unit"><input id="elemCost" type="number" step="any" value="0"><span>dB</span></div></div>
+    <p>اگر مثلاً ۰٫۲ بگذارید، برنامه افزودن یک المنت را فقط وقتی انتخاب می‌کند که بیش از ۰٫۲ dB بهره بدهد.</p></details>
+</section>
+
+<section class="card step" data-title="دقت و زمان">
+  <h2>۵. دقت و زمان اجرا</h2>
+  <p class="sub">محاسبات داخل مرورگر شما انجام می‌شود؛ صفحه را تا پایان کار نبندید.</p>
+  <div class="opts" id="presets">
+    <label class="opt"><input type="radio" name="preset" value="fast">سریع<small>پیش‌نمایش؛ دقت کمتر</small></label>
+    <label class="opt"><input type="radio" name="preset" value="mid" checked>متوسط (پیشنهادی)<small>تعادل دقت و زمان</small></label>
+    <label class="opt"><input type="radio" name="preset" value="hi">دقیق<small>برای نتیجهٔ نهایی؛ زمان بیشتر</small></label>
+  </div>
+  <details class="info"><summary>تنظیمات دقیق‌تر</summary>
+    <div class="grid" style="margin-top:8px">
+      <div class="field"><label for="nseg">تعداد قطعه‌های هر المنت</label><input id="nseg" type="number" step="2" value="12"><div class="err" id="e_nseg"></div></div>
+      <div class="field"><label for="pop">اندازهٔ جمعیت (ضریب)</label><input id="pop" type="number" value="8"></div>
+      <div class="field"><label for="iters">حداکثر تکرار</label><input id="iters" type="number" value="80"></div>
+      <div class="field"><label for="seed">عدد تصادفی اولیه (seed)</label><input id="seed" type="number" value="1"></div>
+    </div>
+    <label class="chk"><input type="checkbox" id="polish" checked><span>ریزتنظیم نهایی (جست‌وجوی محلی)</span></label>
+    <p>تعداد قطعه‌ی بیشتر یعنی دقت بیشتر مدل (و کندتر). در پایان، طرح نهایی با ۲۴ و ۳۶ قطعه هم دوباره بررسی می‌شود.</p>
+  </details>
+</section>
+
+<section class="card step" data-title="مرور و اجرا">
+  <h2>۶. مرور و شروع</h2>
+  <p class="sub">اگر همه‌چیز درست است، بهینه‌سازی را شروع کنید.</p>
+  <table class="sum" id="summary"></table>
+  <div class="box info" id="estimate"></div>
+</section>
+
+<div class="nav">
+  <button id="btnBack" type="button">قبلی</button>
+  <button id="btnNext" type="button" class="primary">بعدی</button>
+</div>
+</div>
+
+<!-- ======================= RUN ======================= -->
+<div id="view-run">
+  <section class="card">
+    <h2>در حال بهینه‌سازی…</h2>
+    <p class="sub" id="runSub">لطفاً این صفحه را باز نگه دارید.</p>
+    <div class="bar big" id="totBar"><i></i></div>
+    <p class="hint" id="totTxt" style="margin-top:6px"></p>
+    <div id="prows" style="margin-top:8px"></div>
+    <div class="actions"><button id="btnStop" class="danger" type="button">توقف</button></div>
+  </section>
+</div>
+
+<!-- ======================= RESULT ======================= -->
+<div id="view-result"></div>
+
+<footer class="note">محاسبه با روش گشتاورها (MoM) برای سیم‌های نازک موازی در فضای آزاد، و بهینه‌سازی با الگوریتم تکامل تفاضلی. نتایج تقریبی‌اند؛ پیش از ساخت با NEC یا CST بررسی شود.</footer>
+</div>
+
+<script type="text/plain" id="engine-src">'use strict';
+// ===================== Yagi-Uda engine (MoM + differential evolution) =====================
+// Thin parallel wires along z, boom along x, beam toward +x. Lengths in wavelengths.
+const K = 2 * Math.PI, ETA = 376.730313668;
+
+function leggauss(n) {
+  const x = new Float64Array(n), w = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    let z = Math.cos(Math.PI * (i + 0.75) / (n + 0.5)), pp = 1;
+    for (let it = 0; it < 100; it++) {
+      let p1 = 1, p2 = 0;
+      for (let j = 0; j < n; j++) { const p3 = p2; p2 = p1; p1 = ((2 * j + 1) * z * p2 - j * p3) / (j + 1); }
+      pp = n * (z * p1 - p2) / (z * z - 1);
+      const z1 = z; z = z1 - p1 / pp;
+      if (Math.abs(z - z1) < 1e-15) break;
+    }
+    x[i] = z;
+    let p1 = 1, p2 = 0;
+    for (let j = 0; j < n; j++) { const p3 = p2; p2 = p1; p1 = ((2 * j + 1) * z * p2 - j * p3) / (j + 1); }
+    pp = n * (z * p1 - p2) / (z * z - 1);
+    w[i] = 2 / ((1 - z * z) * pp * pp);
+  }
+  return { x, w };
+}
+
+const NQ = 5, NV = 12, NT = 40, NPHI = 96;
+const GQ = leggauss(NQ), GV = leggauss(NV), GT = leggauss(NT);
+const PREF = K * K * ETA / (32 * Math.PI * Math.PI);
+
+function makeWire(x, L, a, nseg) {
+  const d = L / nseg, nb = nseg - 1, Nq = nseg * NQ;
+  const edges = new Float64Array(nseg + 1);
+  for (let i = 0; i <= nseg; i++) edges[i] = -L / 2 + d * i;
+  const nodes = new Float64Array(nb);
+  for (let i = 0; i < nb; i++) nodes[i] = edges[i + 1];
+  const zq = new Float64Array(Nq), wq = new Float64Array(Nq);
+  for (let s = 0; s < nseg; s++) {
+    const mid = 0.5 * (edges[s] + edges[s + 1]);
+    for (let k = 0; k < NQ; k++) { zq[s * NQ + k] = mid + 0.5 * d * GQ.x[k]; wq[s * NQ + k] = 0.5 * d * GQ.w[k]; }
+  }
+  // basis m is supported on segments m and m+1  -> quadrature indices m*NQ .. m*NQ+2*NQ-1
+  const tc = new Float64Array(nb * 2 * NQ), dc = new Float64Array(nb * 2 * NQ);
+  for (let m = 0; m < nb; m++) for (let p = 0; p < 2 * NQ; p++) {
+    const q = m * NQ + p;
+    tc[m * 2 * NQ + p] = Math.max(0, 1 - Math.abs(zq[q] - nodes[m]) / d) * wq[q];
+    dc[m * 2 * NQ + p] = (p < NQ ? 1 : -1) / d * wq[q];
+  }
+  return { x, L, a, nseg, d, nb, Nq, edges, nodes, zq, wq, tc, dc };
+}
+
+// Z-matrix of a wire with itself: translation invariant -> only first row is computed
+function selfRow(w) {
+  const a = w.a, d = w.d, ns = w.nseg, nb = w.nb;
+  const h0r = new Float64Array(2 * NQ * nb), h0i = new Float64Array(2 * NQ * nb);
+  const h1r = new Float64Array(2 * NQ * nb), h1i = new Float64Array(2 * NQ * nb);
+  for (let p = 0; p < 2 * NQ; p++) {
+    const zo = w.zq[p];
+    for (let t = 0; t < ns; t++) {
+      const v1 = Math.asinh((w.edges[t] - zo) / a), v2 = Math.asinh((w.edges[t + 1] - zo) / a);
+      const hv = 0.5 * (v2 - v1), mv = 0.5 * (v2 + v1);
+      let tsr = 0, tsi = 0;
+      for (let iv = 0; iv < NV; iv++) {
+        const v = mv + hv * GV.x[iv], wv = hv * GV.w[iv];
+        const R = a * Math.cosh(v);
+        const gr = wv * Math.cos(K * R) / (4 * Math.PI), gi = -wv * Math.sin(K * R) / (4 * Math.PI);
+        const zp = zo + a * Math.sinh(v);
+        tsr += gr; tsi += gi;
+        // hat functions that are non-zero in segment t: nodes t-1 and t
+        if (t - 1 >= 0) { const T = (w.edges[t + 1] - zp) / d; h0r[p * nb + t - 1] += gr * T; h0i[p * nb + t - 1] += gi * T; }
+        if (t < nb) { const T = (zp - w.edges[t]) / d; h0r[p * nb + t] += gr * T; h0i[p * nb + t] += gi * T; }
+      }
+      if (t < nb) { h1r[p * nb + t] += tsr / d; h1i[p * nb + t] += tsi / d; }
+      if (t - 1 >= 0) { h1r[p * nb + t - 1] -= tsr / d; h1i[p * nb + t - 1] -= tsi / d; }
+    }
+  }
+  const rowR = new Float64Array(nb), rowI = new Float64Array(nb);
+  for (let n = 0; n < nb; n++) {
+    let ar = 0, ai = 0, br = 0, bi = 0;
+    for (let p = 0; p < 2 * NQ; p++) {
+      const t0 = w.tc[p], d0 = w.dc[p]; // m = 0
+      ar += t0 * h0r[p * nb + n]; ai += t0 * h0i[p * nb + n];
+      br += d0 * h1r[p * nb + n]; bi += d0 * h1i[p * nb + n];
+    }
+    const cr = ar - br / (K * K), ci = ai - bi / (K * K);
+    rowR[n] = -K * ETA * ci; rowI[n] = K * ETA * cr;
+  }
+  return { rowR, rowI };
+}
+
+function crossBlock(w1, w2, outR, outI, n, r0, c0) {
+  const dx = w1.x - w2.x, N1 = w1.Nq, N2 = w2.Nq, nb1 = w1.nb, nb2 = w2.nb;
+  const Gr = new Float64Array(N1 * N2), Gi = new Float64Array(N1 * N2);
+  for (let q = 0; q < N1; q++) for (let r = 0; r < N2; r++) {
+    const dz = w1.zq[q] - w2.zq[r];
+    const R = Math.sqrt(dx * dx + dz * dz), f = 1 / (4 * Math.PI * R);
+    Gr[q * N2 + r] = Math.cos(K * R) * f; Gi[q * N2 + r] = -Math.sin(K * R) * f;
+  }
+  const P = 2 * NQ;
+  for (let m = 0; m < nb1; m++) for (let k = 0; k < nb2; k++) {
+    let ar = 0, ai = 0, br = 0, bi = 0;
+    for (let p = 0; p < P; p++) {
+      const q = m * NQ + p, t1 = w1.tc[m * P + p], d1 = w1.dc[m * P + p];
+      let sar = 0, sai = 0, sbr = 0, sbi = 0;
+      for (let s = 0; s < P; s++) {
+        const r = k * NQ + s, g = q * N2 + r;
+        sar += w2.tc[k * P + s] * Gr[g]; sai += w2.tc[k * P + s] * Gi[g];
+        sbr += w2.dc[k * P + s] * Gr[g]; sbi += w2.dc[k * P + s] * Gi[g];
+      }
+      ar += t1 * sar; ai += t1 * sai; br += d1 * sbr; bi += d1 * sbi;
+    }
+    const cr = ar - br / (K * K), ci = ai - bi / (K * K);
+    const zr = -K * ETA * ci, zi = K * ETA * cr;
+    outR[(r0 + m) * n + c0 + k] = zr; outI[(r0 + m) * n + c0 + k] = zi;
+    outR[(c0 + k) * n + r0 + m] = zr; outI[(c0 + k) * n + r0 + m] = zi;
+  }
+}
+
+function solveFeed(Zr, Zi, n, feed) {
+  // Gaussian elimination with partial pivoting, RHS = unit vector at 'feed'
+  const br = new Float64Array(n), bi = new Float64Array(n);
+  br[feed] = 1;
+  for (let c = 0; c < n; c++) {
+    let piv = c, best = Zr[c * n + c] ** 2 + Zi[c * n + c] ** 2;
+    for (let r = c + 1; r < n; r++) { const v = Zr[r * n + c] ** 2 + Zi[r * n + c] ** 2; if (v > best) { best = v; piv = r; } }
+    if (best < 1e-300) throw new Error('singular');
+    if (piv !== c) {
+      for (let k = 0; k < n; k++) {
+        let t = Zr[c * n + k]; Zr[c * n + k] = Zr[piv * n + k]; Zr[piv * n + k] = t;
+        t = Zi[c * n + k]; Zi[c * n + k] = Zi[piv * n + k]; Zi[piv * n + k] = t;
+      }
+      let t = br[c]; br[c] = br[piv]; br[piv] = t; t = bi[c]; bi[c] = bi[piv]; bi[piv] = t;
+    }
+    const pr = Zr[c * n + c], pi = Zi[c * n + c], den = pr * pr + pi * pi;
+    for (let r = c + 1; r < n; r++) {
+      const ar = Zr[r * n + c], ai = Zi[r * n + c];
+      if (ar === 0 && ai === 0) continue;
+      const fr = (ar * pr + ai * pi) / den, fi = (ai * pr - ar * pi) / den;
+      for (let k = c; k < n; k++) {
+        const xr = Zr[c * n + k], xi = Zi[c * n + k];
+        Zr[r * n + k] -= fr * xr - fi * xi; Zi[r * n + k] -= fr * xi + fi * xr;
+      }
+      br[r] -= fr * br[c] - fi * bi[c]; bi[r] -= fr * bi[c] + fi * br[c];
+    }
+  }
+  const xr = new Float64Array(n), xi = new Float64Array(n);
+  for (let r = n - 1; r >= 0; r--) {
+    let sr = br[r], si = bi[r];
+    for (let k = r + 1; k < n; k++) {
+      sr -= Zr[r * n + k] * xr[k] - Zi[r * n + k] * xi[k];
+      si -= Zr[r * n + k] * xi[k] + Zi[r * n + k] * xr[k];
+    }
+    const pr = Zr[r * n + r], pi = Zi[r * n + r], den = pr * pr + pi * pi;
+    xr[r] = (sr * pr + si * pi) / den; xi[r] = (si * pr - sr * pi) / den;
+  }
+  return { Ir: xr, Ii: xi };
+}
+
+function solveAntenna(xs, Ls, As, nseg) {
+  const wires = xs.map((x, i) => makeWire(x, Ls[i], As[i], nseg));
+  const ne = wires.length, nb = wires[0].nb, n = ne * nb;
+  const Zr = new Float64Array(n * n), Zi = new Float64Array(n * n);
+  for (let i = 0; i < ne; i++) {
+    const row = selfRow(wires[i]);
+    for (let m = 0; m < nb; m++) for (let k = 0; k < nb; k++) {
+      Zr[(i * nb + m) * n + i * nb + k] = row.rowR[Math.abs(m - k)];
+      Zi[(i * nb + m) * n + i * nb + k] = row.rowI[Math.abs(m - k)];
+    }
+    for (let j = i + 1; j < ne; j++) crossBlock(wires[i], wires[j], Zr, Zi, n, i * nb, j * nb);
+  }
+  const feed = nseg / 2 - 1;                     // centre node of element 0 (driven)
+  const sol = solveFeed(Zr, Zi, n, feed);
+  return { wires, Ir: sol.Ir, Ii: sol.Ii, feed };
+}
+
+// far-field: complex element factors at a given cos(theta)
+function elementQ(sol, ct) {
+  const { wires, Ir, Ii } = sol, nb = wires[0].nb, ne = wires.length;
+  const qr = new Float64Array(ne), qi = new Float64Array(ne);
+  for (let e = 0; e < ne; e++) {
+    const w = wires[e], arg = K * w.d * ct / 2, sc = arg === 0 ? 1 : Math.sin(arg) / arg, f = w.d * sc * sc;
+    let sr = 0, si = 0;
+    for (let n = 0; n < nb; n++) {
+      const ph = K * w.nodes[n] * ct, c = Math.cos(ph), s = Math.sin(ph);
+      const ir = Ir[e * nb + n], ii = Ii[e * nb + n];
+      sr += ir * c - ii * s; si += ir * s + ii * c;
+    }
+    qr[e] = f * sr; qi[e] = f * si;
+  }
+  return { qr, qi };
+}
+function intensityFromQ(sol, Q, ux, st2) {
+  let sr = 0, si = 0;
+  for (let e = 0; e < sol.wires.length; e++) {
+    const ph = K * sol.wires[e].x * ux, c = Math.cos(ph), s = Math.sin(ph);
+    sr += Q.qr[e] * c - Q.qi[e] * s; si += Q.qr[e] * s + Q.qi[e] * c;
+  }
+  return PREF * st2 * (sr * sr + si * si);
+}
+// direction cosines (ux along boom, uz along wires)
+function intensityDir(sol, ux, uz) {
+  const Q = elementQ(sol, uz);
+  return intensityFromQ(sol, Q, ux, Math.max(0, 1 - uz * uz));
+}
+
+function analyze(sol, z0) {
+  // radiated power
+  let prad = 0;
+  for (let i = 0; i < NT; i++) {
+    const ct = GT.x[i], st2 = 1 - ct * ct, st = Math.sqrt(st2), Q = elementQ(sol, ct);
+    let s = 0;
+    for (let j = 0; j < NPHI; j++) s += intensityFromQ(sol, Q, st * Math.cos(2 * Math.PI * j / NPHI), st2);
+    prad += GT.w[i] * s * (2 * Math.PI / NPHI);
+  }
+  const Uf = intensityDir(sol, 1, 0), Ub = intensityDir(sol, -1, 0);
+  let Ur = 0;
+  for (let i = 0; i <= 60; i++) {
+    const th = Math.PI * i / 60, ct = Math.cos(th), st = Math.sin(th), Q = elementQ(sol, ct);
+    for (let j = 0; j <= 60; j++) {
+      const ph = Math.PI / 2 + Math.PI * j / 60;
+      const u = intensityFromQ(sol, Q, st * Math.cos(ph), st * st);
+      if (u > Ur) Ur = u;
+    }
+  }
+  const ir = sol.Ir[sol.feed], ii = sol.Ii[sol.feed], den = ir * ir + ii * ii;
+  const zr = ir / den, zi = -ii / den;           // Zin = 1/I
+  const D = 4 * Math.PI * Uf / prad;
+  const gnum = (zr - z0) ** 2 + zi * zi, gden = (zr + z0) ** 2 + zi * zi;
+  const gamma = Math.sqrt(gnum / gden);
+  return { D, Zr: zr, Zi: zi, gamma, G: D * (1 - gamma * gamma), FB: Uf / Ub, FR: Uf / Ur, prad, pin: 0.5 * ir, Uf };
+}
+function evalDesign(xs, Ls, As, nseg, z0) { return analyze(solveAntenna(xs, Ls, As, nseg), z0); }
+
+// ----------------------------- parameter space -----------------------------
+const BND = { dLen: [0.40, 0.50], rLen: [0.44, 0.56], rSp1: [0.08, 0.35], rSp2: [0.05, 0.35], dirLen: [0.34, 0.49], dirSp: [0.05, 0.45] };
+
+function makeSpace(nr, nd, cfg) {
+  const lo = [BND.dLen[0]], hi = [BND.dLen[1]];
+  for (let i = 0; i < nr; i++) { lo.push(BND.rLen[0]); hi.push(BND.rLen[1]); }
+  for (let i = 0; i < nr; i++) { const b = i === 0 ? BND.rSp1 : BND.rSp2; lo.push(b[0]); hi.push(b[1]); }
+  for (let i = 0; i < nd; i++) { lo.push(BND.dirLen[0]); hi.push(BND.dirLen[1]); }
+  for (let i = 0; i < nd; i++) { lo.push(BND.dirSp[0]); hi.push(BND.dirSp[1]); }
+  const diamVar = cfg.dirDiamMin < cfg.dirDiamMax - 1e-9;
+  if (diamVar) { lo.push(cfg.dirDiamMin); hi.push(cfg.dirDiamMax); }
+  return { nr, nd, lo, hi, diamVar, dim: lo.length };
+}
+function decode(sp, x, cfg) {
+  const { nr, nd } = sp; let i = 0;
+  const Ld = x[i++];
+  const Lr = x.slice(i, i + nr); i += nr;
+  const sr = x.slice(i, i + nr); i += nr;
+  const Ldir = x.slice(i, i + nd); i += nd;
+  const sdir = x.slice(i, i + nd); i += nd;
+  const ddir = sp.diamVar ? x[i] : cfg.dirDiamMin;
+  const xs = [0], Ls = [Ld], As = [cfg.aDriven], names = ['driven'];
+  let pos = 0;
+  for (let k = 0; k < nr; k++) { pos -= sr[k]; xs.push(pos); Ls.push(Lr[k]); As.push(cfg.aRefl); names.push('reflector' + (k + 1)); }
+  pos = 0;
+  for (let k = 0; k < nd; k++) { pos += sdir[k]; xs.push(pos); Ls.push(Ldir[k]); As.push(ddir / 2); names.push('director' + (k + 1)); }
+  const boom = Math.max(...xs) - Math.min(...xs);
+  return { xs, Ls, As, names, boom, ddir };
+}
+function metrics(sp, x, cfg, nsegOverride) {
+  const g = decode(sp, x, cfg), res = [];
+  for (const s of cfg.scales) {
+    res.push(evalDesign(g.xs.map(v => v * s), g.Ls.map(v => v * s), g.As.map(v => v * s), nsegOverride || cfg.nseg, cfg.z0));
+  }
+  let worst = res[0];
+  for (const r of res) if (r.G < worst.G) worst = r;
+  const fr = Math.min(...res.map(r => r.FR));
+  return { r: worst, fr, boom: g.boom, g };
+}
+function objective(sp, x, cfg) {
+  let m;
+  try { m = metrics(sp, x, cfg); } catch (e) { return 1e3; }
+  const r = m.r;
+  if (!isFinite(r.G) || r.G <= 0 || r.Zr <= 0) return 1e3;
+  let J = -10 * Math.log10(r.G);
+  J += cfg.wFr * Math.max(0, cfg.frMin - 10 * Math.log10(Math.max(m.fr, 1e-9)));
+  if (cfg.swrMax != null) { const swr = (1 + r.gamma) / Math.max(1 - r.gamma, 1e-9); J += cfg.wSwr * Math.max(0, swr - cfg.swrMax); }
+  if (cfg.maxBoom != null) J += cfg.wBoom * Math.max(0, m.boom - cfg.maxBoom);
+  J += cfg.elemCost * (1 + sp.nr + sp.nd);
+  return J;
+}
+
+// ----------------------------- optimizer -----------------------------
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+function optimizeConfig(nr, nd, cfg, set, onProgress, shouldStop) {
+  const sp = makeSpace(nr, nd, cfg), D = sp.dim, rand = rng(set.seed + 97 * nr + 13 * nd);
+  const NP = Math.max(set.pop * D, 12);
+  const f = x => objective(sp, x, cfg);
+  const pop = [], fit = [];
+  // latin hypercube initialisation
+  const perms = []; for (let d = 0; d < D; d++) { const p = [...Array(NP).keys()]; for (let i = NP - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; } perms.push(p); }
+  for (let i = 0; i < NP; i++) { const x = []; for (let d = 0; d < D; d++) x.push(sp.lo[d] + (sp.hi[d] - sp.lo[d]) * (perms[d][i] + rand()) / NP); pop.push(x); fit.push(f(x)); }
+  let best = 0; for (let i = 1; i < NP; i++) if (fit[i] < fit[best]) best = i;
+  let nfev = NP;
+  for (let gen = 0; gen < set.iters; gen++) {
+    if (shouldStop && shouldStop()) break;
+    const F = 0.5 + 0.5 * rand();
+    for (let i = 0; i < NP; i++) {
+      let r1, r2; do { r1 = Math.floor(rand() * NP); } while (r1 === i); do { r2 = Math.floor(rand() * NP); } while (r2 === i || r2 === r1);
+      const jr = Math.floor(rand() * D), trial = pop[i].slice();
+      for (let d = 0; d < D; d++) if (d === jr || rand() < 0.8) {
+        let v = pop[best][d] + F * (pop[r1][d] - pop[r2][d]);
+        if (v < sp.lo[d] || v > sp.hi[d]) v = sp.lo[d] + rand() * (sp.hi[d] - sp.lo[d]);
+        trial[d] = v;
+      }
+      const ft = f(trial); nfev++;
+      if (ft <= fit[i]) { pop[i] = trial; fit[i] = ft; if (ft < fit[best]) best = i; }
+    }
+    const mean = fit.reduce((a, b) => a + b, 0) / NP, sd = Math.sqrt(fit.reduce((a, b) => a + (b - mean) ** 2, 0) / NP);
+    if (onProgress) onProgress((gen + 1) / (set.iters + (set.polish ? 1 : 0)), fit[best]);
+    if (sd <= 1e-5 + 1e-7 * Math.abs(mean)) break;
+  }
+  // local pattern-search polish
+  let x = pop[best].slice(), fx = fit[best];
+  if (set.polish) {
+    let step = 0.02;
+    for (let round = 0; round < 5 && nfev < 1e9; round++) {
+      if (shouldStop && shouldStop()) break;
+      let improved = false;
+      for (let d = 0; d < D; d++) for (const sgn of [1, -1]) {
+        const t = x.slice(); t[d] = Math.min(sp.hi[d], Math.max(sp.lo[d], t[d] + sgn * step * (sp.hi[d] - sp.lo[d])));
+        const ft = f(t); nfev++;
+        if (ft < fx) { x = t; fx = ft; improved = true; }
+      }
+      if (!improved) step /= 2;
+    }
+  }
+  const m = metrics(sp, x, cfg);
+  if (onProgress) onProgress(1, fx);
+  return { nr, nd, J: fx, x, nfev, sp, m };
+}
+
+// ----------------------------- reporting -----------------------------
+function beamwidthAndPatterns(sol) {
+  const N = 721, E = new Float64Array(N), H = new Float64Array(N), ang = new Float64Array(N);
+  for (let i = 0; i < N; i++) {
+    const a = 2 * Math.PI * i / (N - 1); ang[i] = a;
+    E[i] = intensityDir(sol, Math.cos(a), Math.sin(a));   // xz plane
+    H[i] = intensityDir(sol, Math.cos(a), 0);             // xy plane
+  }
+  let umax = 0; for (let i = 0; i < N; i++) umax = Math.max(umax, E[i], H[i]);
+  const hp = (U) => {            // half-power width around the beam (a = 0)
+    const half = U[0] / 2; let lo = 0, hi = 0;
+    for (let i = 1; i < N; i++) { if (U[i] >= half) hi = i; else break; }
+    for (let i = N - 2; i > 0; i--) { if (U[i] >= half) lo = N - 1 - i; else break; }
+    return (hi + lo) * 360 / (N - 1);
+  };
+  const toDb = U => Array.from(U, u => 10 * Math.log10(Math.max(u / umax, 1e-6)));
+  return { ang: Array.from(ang), E: toDb(E), H: toDb(H), hpbwE: hp(E), hpbwH: hp(H) };
+}
+function detailFor(sp, x, cfg) {
+  const g = decode(sp, x, cfg), m = metrics(sp, x, cfg), sol = solveAntenna(g.xs, g.Ls, g.As, cfg.nseg);
+  const pat = beamwidthAndPatterns(sol);
+  const check = [];
+  for (const ns of [...new Set([cfg.nseg, 24, 36])]) {
+    const r = evalDesign(g.xs, g.Ls, g.As, ns, cfg.z0);
+    check.push({ nseg: ns, D: r.D, FR: r.FR, FB: r.FB, Zr: r.Zr, Zi: r.Zi, gamma: r.gamma });
+  }
+  return { geom: g, metrics: m.r, fr: m.fr, pat, check };
+}
+</script>
+<script>
+'use strict';
+/* ===================== helpers ===================== */
+const $ = id => document.getElementById(id);
+const num = id => parseFloat($(id).value);
+const fmt = (v, d = 2) => (isFinite(v) ? v.toFixed(d) : '—');
+const dB = v => 10 * Math.log10(v);
+const C0 = 299792.458;
+
+/* ===================== wizard ===================== */
+const steps = [...document.querySelectorAll('.step')];
+let cur = 0, maxReached = 0;
+
+function renderStepper() {
+  const ol = $('stepper'); ol.innerHTML = '';
+  steps.forEach((s, i) => {
+    const li = document.createElement('li');
+    li.className = i === cur ? 'active' : (i < cur || i <= maxReached ? 'done' : '');
+    li.innerHTML = `<b>${i + 1}</b><span>${s.dataset.title}</span>`;
+    if (i <= maxReached && i !== cur) li.onclick = () => go(i);
+    ol.appendChild(li);
+  });
+}
+function go(n) {
+  cur = n; maxReached = Math.max(maxReached, n);
+  steps.forEach((s, i) => s.classList.toggle('on', i === n));
+  $('btnBack').style.visibility = n === 0 ? 'hidden' : 'visible';
+  const last = n === steps.length - 1;
+  $('btnNext').textContent = last ? 'شروع بهینه‌سازی' : 'بعدی';
+  if (last) buildSummary();
+  renderStepper(); window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+$('btnBack').onclick = () => go(cur - 1);
+$('btnNext').onclick = () => {
+  if (!validate(cur)) return;
+  if (cur === steps.length - 1) startRun(); else go(cur + 1);
+};
+
+/* live hints */
+function lamMm() { return C0 / num('freq'); }
+function updateLive() {
+  const f = num('freq'), lam = C0 / f;
+  $('lamTxt').textContent = isFinite(lam) && f > 0 ? `${lam.toFixed(1)} mm (${(lam / 1000).toFixed(3)} m)` : '—';
+  const r = (id, outId) => {
+    const v = num(id) / lam; const el = $(outId); if (!el) return;
+    if (!isFinite(v)) { el.innerHTML = ''; return; }
+    el.innerHTML = `قطر/λ = ${v.toFixed(4)} ` + (v > 0.012 ? '<span class="badge warn">ضخیم؛ دقت مدل کمتر</span>' : '<span class="badge ok">مناسب</span>');
+  };
+  r('dDriven', 'rDriven'); r('dRefl', 'rRefl'); r('ddFix', 'rDF');
+  const a = num('ddMin') / lam, b = num('ddMax') / lam;
+  $('rDD').innerHTML = isFinite(a + b) ? `قطر/λ از ${a.toFixed(4)} تا ${b.toFixed(4)} ` + (b > 0.012 ? '<span class="badge warn">بالای ۰٫۰۱۲</span>' : '<span class="badge ok">مناسب</span>') : '';
+  const bm = num('boomMax') * 1000 / lam; $('boomLam').textContent = isFinite(bm) ? `≈ ${bm.toFixed(2)} λ` : '';
+  updateCount();
+}
+function refRange() { const v = document.querySelector('input[name=ref]:checked').value; return v === '12' ? [1, 2] : [+v, +v]; }
+function dirRange() { return document.querySelector('input[name=dirmode]:checked').value === 'fixed' ? [num('dirN'), num('dirN')] : [num('dirMin'), num('dirMax')]; }
+function updateCount() {
+  const r = refRange(), d = dirRange();
+  const n = (r[1] - r[0] + 1) * (d[1] - d[0] + 1);
+  $('countInfo').innerHTML = isFinite(n) && n > 0 ? `تعداد حالت‌هایی که بررسی می‌شود: <b>${n}</b>` + (n > 16 ? ' — زمان اجرا زیاد می‌شود؛ بازهٔ کوچک‌تر یا حالت «سریع» پیشنهاد می‌شود.' : '') : '—';
+}
+document.querySelectorAll('input,select').forEach(el => el.addEventListener('input', updateLive));
+document.querySelectorAll('input[name=dirmode]').forEach(r => r.addEventListener('change', () => {
+  const fx = r.value === 'fixed' && r.checked; if (r.checked) { $('dirFixedBox').style.display = fx ? '' : 'none'; $('dirRangeBox').style.display = fx ? 'none' : ''; updateCount(); }
+}));
+document.querySelectorAll('input[name=dirdiam]').forEach(r => r.addEventListener('change', () => {
+  if (r.checked) { $('ddRange').style.display = r.value === 'opt' ? '' : 'none'; $('ddFixed').style.display = r.value === 'opt' ? 'none' : ''; }
+}));
+$('z0sel').onchange = () => { const c = $('z0sel').value === 'custom'; $('z0box').style.display = c ? '' : 'none'; };
+const PRESETS = { fast: { nseg: 8, pop: 5, iters: 40 }, mid: { nseg: 12, pop: 8, iters: 80 }, hi: { nseg: 16, pop: 10, iters: 150 } };
+document.querySelectorAll('input[name=preset]').forEach(r => r.addEventListener('change', () => {
+  const p = PRESETS[r.value]; if (r.checked) { $('nseg').value = p.nseg; $('pop').value = p.pop; $('iters').value = p.iters; }
+}));
+
+/* validation */
+function setErr(id, msg) { $(id).textContent = msg || ''; return !msg; }
+function validate(i) {
+  let ok = true;
+  const E = (id, cond, msg) => { const g = setErr(id, cond ? '' : msg); ok = ok && g; };
+  if (i === 0) {
+    const f = num('freq'); E('e_freq', f >= 1 && f <= 5000, 'فرکانس باید بین ۱ تا ۵۰۰۰ مگاهرتز باشد.');
+    const z = $('z0sel').value === 'custom' ? num('z0') : +$('z0sel').value; E('e_z0', z >= 5 && z <= 1000, 'امپدانس باید بین ۵ تا ۱۰۰۰ اهم باشد.');
+  }
+  if (i === 1) {
+    const d = dirRange(), int = v => Number.isInteger(v);
+    E('e_dirs', int(d[0]) && int(d[1]) && d[0] >= 1 && d[1] <= 15 && d[0] <= d[1], 'تعداد دایرکتور باید عدد صحیح بین ۱ تا ۱۵ باشد و «از» بزرگ‌تر از «تا» نباشد.');
+  }
+  if (i === 2) {
+    const lam = lamMm(), rng = (id) => { const v = num(id) / lam; return v >= 0.0005 && v <= 0.02; };
+    E('e_dDriven', rng('dDriven'), 'قطر باید بین ۰٫۰۰۰۵λ و ۰٫۰۲λ باشد.');
+    E('e_dRefl', rng('dRefl'), 'قطر باید بین ۰٫۰۰۰۵λ و ۰٫۰۲λ باشد.');
+    if (document.querySelector('input[name=dirdiam]:checked').value === 'opt') E('e_dd', rng('ddMin') && rng('ddMax') && num('ddMin') < num('ddMax'), 'بازهٔ قطر دایرکتور نامعتبر است (هر دو مقدار بین ۰٫۰۰۰۵λ و ۰٫۰۲λ و حداقل < حداکثر).');
+    else E('e_dd', rng('ddFix'), 'قطر دایرکتور باید بین ۰٫۰۰۰۵λ و ۰٫۰۲λ باشد.');
+  }
+  if (i === 3) {
+    E('e_frMin', num('frMin') >= 0 && num('frMin') <= 40, 'مقدار بین ۰ تا ۴۰ dB وارد کنید.');
+    E('e_swr', !$('swrOn').checked || (num('swrMax') >= 1.05 && num('swrMax') <= 10), 'SWR بین ۱٫۰۵ تا ۱۰ باشد.');
+    E('e_boom', !$('boomOn').checked || (num('boomMax') * 1000 / lamMm() >= 0.3), 'بوم باید حداقل ۰٫۳λ باشد.');
+    E('e_bw', !$('bwOn').checked || (num('bwPct') >= 0.5 && num('bwPct') <= 10), 'درصد پهنای باند بین ۰٫۵ تا ۱۰ باشد.');
+  }
+  if (i === 4) {
+    const n = num('nseg'); E('e_nseg', n >= 8 && n <= 32 && n % 2 === 0, 'تعداد قطعه باید عددی زوج بین ۸ تا ۳۲ باشد.');
+    ok = ok && num('pop') >= 3 && num('iters') >= 10;
+  }
+  return ok;
+}
+
+/* read settings */
+function readSettings() {
+  const lam = lamMm() / 1; // mm
+  const z0 = $('z0sel').value === 'custom' ? num('z0') : +$('z0sel').value;
+  const dm = document.querySelector('input[name=dirdiam]:checked').value;
+  const dMin = dm === 'opt' ? num('ddMin') / lam : num('ddFix') / lam, dMax = dm === 'opt' ? num('ddMax') / lam : num('ddFix') / lam;
+  const pct = $('bwOn').checked ? num('bwPct') / 100 : 0;
+  return {
+    freq: num('freq'), lam, z0, refs: refRange(), dirs: dirRange(),
+    dDrivenMm: num('dDriven'), dReflMm: num('dRefl'), dirDiamMode: dm,
+    cfg: {
+      aDriven: num('dDriven') / lam / 2, aRefl: num('dRefl') / lam / 2, dirDiamMin: dMin, dirDiamMax: dMax,
+      nseg: num('nseg'), z0, frMin: num('frMin'), swrMax: $('swrOn').checked ? num('swrMax') : null,
+      maxBoom: $('boomOn').checked ? num('boomMax') * 1000 / lam : null, wFr: 1, wSwr: 2, wBoom: 20,
+      elemCost: num('elemCost') || 0, scales: pct ? [1 - pct, 1, 1 + pct] : [1], bwPct: pct * 100
+    },
+    set: { pop: num('pop'), iters: num('iters'), seed: num('seed'), polish: $('polish').checked }
+  };
+}
+function estimateSeconds(S) {
+  let tot = 0;
+  for (let nr = S.refs[0]; nr <= S.refs[1]; nr++) for (let nd = S.dirs[0]; nd <= S.dirs[1]; nd++) {
+    const ne = 1 + nr + nd, dim = 1 + 2 * nr + 2 * nd + (S.cfg.dirDiamMin < S.cfg.dirDiamMax ? 1 : 0);
+    const ms = 7.4 * Math.pow(ne / 8, 2) * Math.pow(S.cfg.nseg / 12, 2.2) * S.cfg.scales.length;
+    tot += (S.set.pop * dim * S.set.iters + 200) * ms / 1000;
+  }
+  const w = Math.max(1, Math.min(workersCount(), (S.refs[1] - S.refs[0] + 1) * (S.dirs[1] - S.dirs[0] + 1)));
+  return tot / w;
+}
+function workersCount() { return Math.max(1, Math.min(6, (navigator.hardwareConcurrency || 2) - 1)); }
+function buildSummary() {
+  const S = readSettings(), c = S.cfg;
+  const rows = [
+    ['فرکانس / طول موج', `${S.freq} MHz / ${S.lam.toFixed(1)} mm`],
+    ['امپدانس گیرنده', `${S.z0} Ω`],
+    ['ریفلکتور', S.refs[0] === S.refs[1] ? S.refs[0] : `${S.refs[0]} تا ${S.refs[1]}`],
+    ['دایرکتور', S.dirs[0] === S.dirs[1] ? S.dirs[0] : `${S.dirs[0]} تا ${S.dirs[1]}`],
+    ['قطر المان تغذیه / ریفلکتور', `${S.dDrivenMm} mm / ${S.dReflMm} mm`],
+    ['قطر دایرکتورها', S.dirDiamMode === 'opt' ? `بهینه‌سازی در بازهٔ ${(c.dirDiamMin * S.lam).toFixed(1)} تا ${(c.dirDiamMax * S.lam).toFixed(1)} mm` : `${(c.dirDiamMin * S.lam).toFixed(1)} mm`],
+    ['حداقل F/R', `${c.frMin} dB`],
+    ['حداکثر SWR', c.swrMax ? c.swrMax : 'بدون محدودیت'],
+    ['حداکثر طول بوم', c.maxBoom ? `${(c.maxBoom * S.lam / 1000).toFixed(2)} m` : 'بدون محدودیت'],
+    ['پهنای باند', c.bwPct ? `± ${c.bwPct}٪` : 'فقط فرکانس مرکزی'],
+    ['دقت', `${c.nseg} قطعه، جمعیت ×${S.set.pop}، تا ${S.set.iters} تکرار`]
+  ];
+  $('summary').innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+  const s = estimateSeconds(S);
+  $('estimate').innerHTML = `زمان تخمینی (حداکثر): <b>${s < 90 ? Math.ceil(s) + ' ثانیه' : Math.ceil(s / 60) + ' دقیقه'}</b> با ${Math.min(workersCount(), (S.refs[1] - S.refs[0] + 1) * (S.dirs[1] - S.dirs[0] + 1))} پردازش موازی. تخمین تقریبی است و اگر الگوریتم زودتر همگرا شود کمتر طول می‌کشد.`;
+}
+
+/* ===================== run (web workers) ===================== */
+const GLUE = `
+self.onmessage = function (ev) {
+  const m = ev.data;
+  try {
+    if (m.type === 'opt') {
+      let last = 0;
+      const res = optimizeConfig(m.nr, m.nd, m.cfg, m.set, function (f, j) {
+        const t = Date.now(); if (t - last > 200 || f >= 1) { last = t; self.postMessage({ type: 'prog', id: m.id, f: f, j: j }); }
+      }, null);
+      self.postMessage({ type: 'done', id: m.id, res: res });
+    } else if (m.type === 'detail') {
+      const sp = makeSpace(m.nr, m.nd, m.cfg);
+      self.postMessage({ type: 'detail', d: detailFor(sp, m.x, m.cfg) });
+    }
+  } catch (e) { self.postMessage({ type: 'error', id: m.id, msg: String(e && e.message || e) }); }
+};`;
+let workers = [], blobURL = null, RUN = null;
+function getBlob() { if (!blobURL) blobURL = URL.createObjectURL(new Blob([$('engine-src').textContent + GLUE], { type: 'text/javascript' })); return blobURL; }
+function killWorkers() { workers.forEach(w => w.terminate()); workers = []; }
+
+function startRun() {
+  const S = readSettings();
+  const tasks = [];
+  for (let nr = S.refs[0]; nr <= S.refs[1]; nr++) for (let nd = S.dirs[0]; nd <= S.dirs[1]; nd++) tasks.push({ id: tasks.length, nr, nd, f: 0, J: null, state: 'wait', res: null });
+  RUN = { S, tasks, t0: Date.now(), queue: tasks.slice(), finished: 0, stopped: false };
+  $('view-wizard').style.display = 'none'; $('view-result').style.display = 'none'; $('view-run').style.display = 'block'; $('stepper').style.display = 'none';
+  $('prows').innerHTML = tasks.map(t => `<div class="prow" id="pr${t.id}"><span>${t.nr} ریفلکتور + ${t.nd} دایرکتور</span><div class="bar"><i></i></div><span class="hint">در صف</span></div>`).join('');
+  updateTotal();
+  killWorkers();
+  const nW = Math.min(workersCount(), tasks.length);
+  try {
+    for (let i = 0; i < nW; i++) { const w = new Worker(getBlob()); w.onmessage = e => onMsg(w, e.data); w.onerror = e => fail(e.message || 'خطا در پردازش'); workers.push(w); feed(w); }
+  } catch (e) { fail('مرورگر شما اجرای محاسبات پس‌زمینه (Web Worker) را پشتیبانی نمی‌کند.'); }
+}
+function fail(msg) { killWorkers(); $('runSub').innerHTML = `<span style="color:var(--bad)">${msg}</span>`; }
+function feed(w) {
+  const t = RUN.queue.shift(); if (!t) { w._busy = false; return; }
+  w._busy = true; t.state = 'run'; w._task = t;
+  w.postMessage({ type: 'opt', id: t.id, nr: t.nr, nd: t.nd, cfg: RUN.S.cfg, set: RUN.S.set });
+}
+function onMsg(w, m) {
+  if (m.type === 'prog') { const t = RUN.tasks[m.id]; t.f = m.f; t.J = m.j; paintRow(t); updateTotal(); }
+  else if (m.type === 'done') {
+    const t = RUN.tasks[m.id]; t.f = 1; t.state = 'done'; t.res = m.res; t.J = m.res.J; RUN.finished++; paintRow(t); updateTotal();
+    if (RUN.finished === RUN.tasks.length) finishRun(); else feed(w);
+  } else if (m.type === 'detail') { killWorkers(); renderResult(m.d); }
+  else if (m.type === 'error') fail('خطا در محاسبه: ' + m.msg);
+}
+function paintRow(t) {
+  const r = $('pr' + t.id); if (!r) return;
+  r.querySelector('.bar').classList.toggle('done', t.state === 'done'); r.querySelector('i').style.width = (t.f * 100).toFixed(0) + '%';
+  let txt = t.state === 'done' ? `تمام شد — امتیاز ${fmt(-t.J)} dBi` : (t.J != null ? `در حال محاسبه — امتیاز ${fmt(-t.J)} dBi` : 'در حال محاسبه');
+  r.lastElementChild.textContent = txt;
+}
+function updateTotal() {
+  const p = RUN.tasks.reduce((a, t) => a + t.f, 0) / RUN.tasks.length;
+  $('totBar').querySelector('i').style.width = (p * 100).toFixed(1) + '%';
+  const el = (Date.now() - RUN.t0) / 1000, eta = p > 0.02 ? el / p - el : null;
+  $('totTxt').textContent = `${(p * 100).toFixed(0)}٪ انجام شد — ${RUN.finished} از ${RUN.tasks.length} حالت` + (eta != null ? ` — زمان باقی‌مانده حدود ${eta < 90 ? Math.ceil(eta) + ' ثانیه' : Math.ceil(eta / 60) + ' دقیقه'}` : '');
+}
+$('btnStop').onclick = () => { killWorkers(); RUN.stopped = true; const done = RUN.tasks.filter(t => t.res); if (done.length) { finishRun(true); } else { backToWizard(); } };
+function backToWizard() { $('view-run').style.display = 'none'; $('view-result').style.display = 'none'; $('view-wizard').style.display = ''; $('stepper').style.display = ''; go(steps.length - 1); }
+function finishRun(partial) {
+  const done = RUN.tasks.filter(t => t.res); done.sort((a, b) => a.res.J - b.res.J);
+  const b = done[0].res; RUN.best = b; RUN.partial = !!partial;
+  $('runSub').textContent = 'در حال تهیهٔ گزارش نهایی…';
+  killWorkers();
+  const w = new Worker(getBlob()); workers.push(w); w.onmessage = e => onMsg(w, e.data);
+  w.postMessage({ type: 'detail', nr: b.nr, nd: b.nd, x: b.x, cfg: RUN.S.cfg });
+}
+
+/* ===================== results ===================== */
+const NAMEFA = n => n === 'driven' ? 'المان تغذیه (Driven)' : n.startsWith('reflector') ? 'ریفلکتور ' + n.slice(9) : 'دایرکتور ' + n.slice(8);
+function polarSVG(ang, db, title, color) {
+  const R = 130, cx = 160, cy = 150, W = 320, H = 300;
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:380px"><g fill="none" stroke="currentColor" stroke-opacity=".18">`;
+  for (let k = 1; k <= 4; k++) s += `<circle cx="${cx}" cy="${cy}" r="${R * k / 4}"/>`;
+  for (let a = 0; a < 360; a += 30) { const r = a * Math.PI / 180; s += `<line x1="${cx}" y1="${cy}" x2="${cx + R * Math.cos(r)}" y2="${cy - R * Math.sin(r)}"/>`; }
+  s += '</g>';
+  for (let k = 0; k <= 3; k++) s += `<text x="${cx + 3}" y="${cy - R * (k + 1) / 4 + 11}" font-size="9">${-10 * (3 - k) === 0 ? '0 dB' : -10 * (3 - k)}</text>`;
+  for (let a = 0; a < 360; a += 30) { const r = a * Math.PI / 180; s += `<text x="${cx + (R + 12) * Math.cos(r)}" y="${cy - (R + 12) * Math.sin(r) + 3}" font-size="10" text-anchor="middle">${a}°</text>`; }
+  let d = ''; for (let i = 0; i < ang.length; i++) { const r = Math.max(0, (Math.max(db[i], -30) + 30) / 30) * R; d += (i ? 'L' : 'M') + (cx + r * Math.cos(ang[i])).toFixed(1) + ',' + (cy - r * Math.sin(ang[i])).toFixed(1); }
+  s += `<path d="${d}Z" fill="${color}" fill-opacity=".14" stroke="${color}" stroke-width="2"/></svg>`;
+  return `<div class="plot"><h4>${title}</h4>${s}</div>`;
+}
+function geomSVG(g, lam) {
+  const xs = g.xs, minX = Math.min(...xs), maxX = Math.max(...xs), span = Math.max(maxX - minX, 0.3), maxL = Math.max(...g.Ls);
+  const W = 640, pad = 40, sc = (W - 2 * pad) / span, vs = Math.min(sc, 170 / maxL), H = maxL * vs + 80, cy = H / 2 + 4;
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%"><line x1="${pad - 14}" y1="${cy}" x2="${W - pad + 14}" y2="${cy}" stroke="currentColor" stroke-opacity=".35" stroke-width="4" stroke-linecap="round"/>`;
+  xs.forEach((x, i) => {
+    const px = pad + (x - minX) * sc, hl = g.Ls[i] * vs / 2, wd = Math.max(3, g.As[i] * 2 * lam * 0.9);
+    const col = g.names[i] === 'driven' ? '#d9822b' : g.names[i].startsWith('reflector') ? '#c0392b' : '#1f5fbf';
+    s += `<line x1="${px}" y1="${cy - hl}" x2="${px}" y2="${cy + hl}" stroke="${col}" stroke-width="${wd}" stroke-linecap="round"/>`;
+    s += `<text x="${px}" y="${cy + hl + 16}" font-size="10.5" text-anchor="middle">${g.names[i] === 'driven' ? 'D' : g.names[i].startsWith('reflector') ? 'R' + g.names[i].slice(9) : 'd' + g.names[i].slice(8)}</text>`;
+  });
+  s += `<text x="${W - 8}" y="16" font-size="11" text-anchor="end">جهت پرتو (دریافت) ←</text></svg>`;
+  return s;
+}
+function compareChart(tasks) {
+  const done = tasks.filter(t => t.res); if (done.length < 2) return '';
+  const refs = [...new Set(done.map(t => t.nr))], dirs = done.map(t => t.nd), nMin = Math.min(...dirs), nMax = Math.max(...dirs);
+  const vals = done.map(t => dB(t.res.m.r.G)), vMin = Math.floor(Math.min(...vals) - 0.5), vMax = Math.ceil(Math.max(...vals) + 0.5);
+  const W = 560, H = 240, L = 46, B = 34, T = 14, Rr = 16, cols = ['#1f5fbf', '#0e8f7a', '#a85d00'];
+  const X = n => L + (nMax === nMin ? (W - L - Rr) / 2 : (n - nMin) / (nMax - nMin) * (W - L - Rr)), Y = v => T + (vMax - v) / (vMax - vMin) * (H - T - B);
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%"><g stroke="currentColor" stroke-opacity=".15">`;
+  for (let v = vMin; v <= vMax; v++) s += `<line x1="${L}" y1="${Y(v)}" x2="${W - Rr}" y2="${Y(v)}"/>`;
+  s += '</g>';
+  for (let v = vMin; v <= vMax; v++) s += `<text x="${L - 6}" y="${Y(v) + 4}" font-size="10" text-anchor="end">${v}</text>`;
+  for (let n = nMin; n <= nMax; n++) s += `<text x="${X(n)}" y="${H - B + 16}" font-size="10" text-anchor="middle">${n}</text>`;
+  s += `<text x="${L + 60}" y="${H - 4}" font-size="11" text-anchor="middle">تعداد دایرکتور</text><text x="12" y="${H / 2}" font-size="11" text-anchor="middle" transform="rotate(-90 12 ${H / 2})">بهرهٔ واقعی (dBi)</text>`;
+  refs.forEach((nr, k) => {
+    const pts = done.filter(t => t.nr === nr).sort((a, b) => a.nd - b.nd), c = cols[k % 3];
+    s += `<path d="${pts.map((t, i) => (i ? 'L' : 'M') + X(t.nd) + ',' + Y(dB(t.res.m.r.G))).join('')}" fill="none" stroke="${c}" stroke-width="2.2"/>`;
+    pts.forEach(t => s += `<circle cx="${X(t.nd)}" cy="${Y(dB(t.res.m.r.G))}" r="4" fill="${c}"/>`);
+    s += `<text x="${W - Rr - k * 120}" y="${H - 4}" font-size="11" text-anchor="end" style="fill:${c}">● ${nr} ریفلکتور</text>`;
+  });
+  return s + '</svg>';
+}
+
+function renderResult(d) {
+  const S = RUN.S, lam = S.lam, g = d.geom, m = d.metrics, best = RUN.best;
+  const swr = (1 + m.gamma) / (1 - m.gamma), Ae = m.G * Math.pow(lam / 1000, 2) / (4 * Math.PI);
+  const order = g.xs.map((x, i) => i).sort((a, b) => g.xs[a] - g.xs[b]), x0 = Math.min(...g.xs);
+  const warns = [];
+  const c36 = d.check[d.check.length - 1], c0 = d.check[0];
+  if (Math.abs(dB(c36.D) - dB(c0.D)) > 0.5 || Math.abs(dB(c36.FR) - dB(c0.FR)) > 3 || Math.hypot(c36.Zr - c0.Zr, c36.Zi - c0.Zi) / Math.hypot(c0.Zr, c0.Zi) > 0.15)
+    warns.push('نتیجه نسبت به ریزتر شدن مش حساس است (جدول «بررسی همگرایی»). امپدانس و F/R را تقریبی بدانید و طرح را با دقت بالاتر یا نرم‌افزار دیگری تأیید کنید.');
+  if (dB(d.fr) < S.cfg.frMin - 0.5) warns.push(`قید F/R (${S.cfg.frMin} dB) کاملاً برآورده نشد؛ بهترین مقدار ${fmt(dB(d.fr), 1)} dB است. بوم بلندتر یا تعداد المنت بیشتر را امتحان کنید.`);
+  if (S.cfg.swrMax && swr > S.cfg.swrMax + 0.05) warns.push(`قید SWR (${S.cfg.swrMax}) برآورده نشد (SWR = ${fmt(swr)}). برای تطبیق می‌توان از بالون/گاما/دایپل تاشده یا ترانسفورمر امپدانس استفاده کرد.`);
+  if (S.cfg.maxBoom && g.boom > S.cfg.maxBoom + 0.01) warns.push('طول بوم از حد مجاز بیشتر شد؛ تعداد دایرکتور را کم کنید.');
+  if (g.ddir / 1 > 0.012) warns.push(`قطر دایرکتورها نسبت به طول موج زیاد است (${fmt(g.ddir, 4)}λ)؛ مدل سیم نازک در این حالت دقت کمتری دارد.`);
+  if (S.dirs[0] !== S.dirs[1] || S.refs[0] !== S.refs[1]) { /* none */ }
+  if (RUN.partial) warns.push('اجرا زودتر متوقف شد؛ فقط حالت‌های تمام‌شده مقایسه شده‌اند.');
+
+  const rowsEl = order.map(i => {
+    const x = g.xs[i];
+    return `<tr><td class="l">${NAMEFA(g.names[i])}</td><td class="num">${fmt((x - x0) * lam, 1)}</td><td class="num">${fmt(x * lam, 1)}</td><td class="num">${fmt(g.Ls[i] * lam, 1)}</td><td class="num">${fmt(g.Ls[i] * lam / 2, 1)}</td><td class="num">${fmt(g.As[i] * 2 * lam, 2)}</td><td class="num">${fmt(g.Ls[i], 4)}</td><td class="num">${fmt((x - x0), 4)}</td></tr>`;
+  }).join('');
+  const cmp = RUN.tasks.filter(t => t.res).sort((a, b) => a.nr - b.nr || a.nd - b.nd).map(t => {
+    const r = t.res.m.r, sw = (1 + r.gamma) / (1 - r.gamma);
+    return `<tr class="${t.res === best ? 'best' : ''}"><td>${t.nr}</td><td>${t.nd}</td><td>${1 + t.nr + t.nd}</td><td class="num">${fmt(dB(r.G))}</td><td class="num">${fmt(dB(r.D))}</td><td class="num">${fmt(dB(t.res.m.fr), 1)}</td><td class="num">${fmt(sw)}</td><td class="num">${fmt(t.res.m.boom, 2)}</td><td class="num">${fmt(t.res.m.boom * lam / 1000, 2)}</td></tr>`;
+  }).join('');
+  const chk = d.check.map(c => `<tr><td>${c.nseg}</td><td class="num">${fmt(dB(c.D))}</td><td class="num">${fmt(dB(c.FR), 1)}</td><td class="num">${fmt(c.Zr, 1)} ${c.Zi >= 0 ? '+' : '−'} j${fmt(Math.abs(c.Zi), 1)}</td><td class="num">${fmt((1 + c.gamma) / (1 - c.gamma))}</td></tr>`).join('');
+
+  $('view-run').style.display = 'none'; $('view-wizard').style.display = 'none'; $('stepper').style.display = 'none';
+  const R = $('view-result'); R.style.display = 'block';
+  R.innerHTML = `
+  <section class="card">
+    <h2>نتیجهٔ طراحی</h2>
+    <p class="sub">بهترین طرح: <b>${best.nr} ریفلکتور + ${best.nd} دایرکتور</b> (مجموعاً ${1 + best.nr + best.nd} المنت) برای فرکانس ${S.freq} MHz — طول موج ${fmt(lam, 1)} mm</p>
+    <div class="cards">
+      <div class="kpi main"><small>بهرهٔ واقعی (با عدم‌تطبیق)</small><b>${fmt(dB(m.G))} dBi</b></div>
+      <div class="kpi"><small>ضریب جهت‌دهی D</small><b>${fmt(dB(m.D))} dBi</b></div>
+      <div class="kpi"><small>بهره نسبت به دوقطبی (dBd)</small><b>${fmt(dB(m.D) - 2.15)} dBd</b></div>
+      <div class="kpi"><small>نسبت جلو به عقب F/B</small><b>${fmt(dB(m.FB), 1)} dB</b></div>
+      <div class="kpi"><small>نسبت جلو به نیم‌کرهٔ عقب F/R</small><b>${fmt(dB(m.FR), 1)} dB</b></div>
+      <div class="kpi"><small>امپدانس ورودی</small><b>${fmt(m.Zr, 1)} ${m.Zi >= 0 ? '+' : '−'} j${fmt(Math.abs(m.Zi), 1)} Ω</b></div>
+      <div class="kpi"><small>SWR نسبت به ${S.z0} Ω</small><b>${fmt(swr)}</b></div>
+      <div class="kpi"><small>پهنای پرتو (نیم‌توان) E / H</small><b>${fmt(d.pat.hpbwE, 0)}° / ${fmt(d.pat.hpbwH, 0)}°</b></div>
+      <div class="kpi"><small>طول بوم</small><b>${fmt(g.boom * lam / 1000, 2)} m</b><small>${fmt(g.boom, 2)} λ</small></div>
+      <div class="kpi"><small>سطح مؤثر دریافت Aₑ</small><b>${fmt(Ae, 3)} m²</b></div>
+    </div>
+    ${warns.map(w => `<div class="box warn">⚠ ${w}</div>`).join('')}
+  </section>
+
+  <section class="card"><h2>ابعاد ساخت</h2><p class="sub">موقعیت‌ها از ریفلکتور اندازه‌گیری شده‌اند. طول‌ها بدون اصلاح اثر بوم و ضخامت نگه‌دارنده هستند.</p>
+    <div class="scroll"><table class="tbl"><tr><th>المنت</th><th>فاصله از ریفلکتور (mm)</th><th>فاصله از المان تغذیه (mm)</th><th>طول کل (mm)</th><th>نیم‌طول (mm)</th><th>قطر (mm)</th><th>طول (λ)</th><th>موقعیت (λ)</th></tr>${rowsEl}</table></div>
+    <div class="scroll" style="margin-top:10px">${geomSVG(g, lam)}</div>
+  </section>
+
+  <section class="card"><h2>الگوی تشعشع (دریافت)</h2><p class="sub">به‌دلیل تقابل، الگوی دریافت با الگوی ارسال یکی است. سطح‌ها نسبت به بیشینه (dB).</p>
+    <div class="plots">${polarSVG(d.pat.ang, d.pat.E, 'صفحهٔ E (شامل المنت‌ها و بوم)', '#1f5fbf')}${polarSVG(d.pat.ang, d.pat.H, 'صفحهٔ H (عمود بر المنت‌ها)', '#0e8f7a')}</div>
+  </section>
+
+  ${RUN.tasks.filter(t => t.res).length > 1 ? `<section class="card"><h2>مقایسهٔ حالت‌ها</h2><p class="sub">بهترین طرح هر ترکیب. ردیف سبز طرح انتخاب‌شده است.</p>
+    <div class="scroll">${compareChart(RUN.tasks)}</div>
+    <div class="scroll"><table class="tbl"><tr><th>ریفلکتور</th><th>دایرکتور</th><th>کل المنت</th><th>بهرهٔ واقعی (dBi)</th><th>D (dBi)</th><th>F/R (dB)</th><th>SWR</th><th>بوم (λ)</th><th>بوم (m)</th></tr>${cmp}</table></div></section>` : ''}
+
+  <section class="card"><h2>بررسی همگرایی</h2><p class="sub">همان طرح با مش‌های ریزتر دوباره محاسبه شده است. اگر اعداد خیلی تغییر کنند، به نتیجه بیش از حد اعتماد نکنید.</p>
+    <div class="scroll"><table class="tbl"><tr><th>تعداد قطعه</th><th>D (dBi)</th><th>F/R (dB)</th><th>Zin (Ω)</th><th>SWR</th></tr>${chk}</table></div></section>
+
+  <section class="card noprint"><h2>خروجی‌ها</h2>
+    <div class="actions">
+      <button class="primary" id="bPrint" type="button">چاپ / ذخیره PDF</button>
+      <button id="bCsv" type="button">دانلود جدول ابعاد (CSV)</button>
+      <button id="bJson" type="button">دانلود همهٔ نتایج (JSON)</button>
+      <button id="bCopy" type="button">کپی خلاصه</button>
+      <button id="bAgain" type="button">طراحی جدید با تنظیمات قبلی</button>
+    </div><p class="hint" id="actMsg"></p></section>`;
+  window.scrollTo({ top: 0 });
+  RUN.detail = d;
+  $('bPrint').onclick = () => window.print();
+  $('bAgain').onclick = () => { $('view-result').style.display = 'none'; $('view-wizard').style.display = ''; $('stepper').style.display = ''; go(0); };
+  $('bCsv').onclick = () => {
+    const head = 'element,x_from_reflector_mm,x_from_driven_mm,length_mm,diameter_mm,length_lambda,position_lambda\n';
+    const body = order.map(i => [g.names[i], (g.xs[i] - x0) * lam, g.xs[i] * lam, g.Ls[i] * lam, g.As[i] * 2 * lam, g.Ls[i], g.xs[i] - x0].map((v, k) => k ? (+v).toFixed(4) : v).join(',')).join('\n');
+    dl('yagi_elements.csv', head + body, 'text/csv;charset=utf-8');
+  };
+  $('bJson').onclick = () => dl('yagi_result.json', JSON.stringify({
+    inputs: { freq_MHz: S.freq, z0: S.z0, settings: S.cfg, optimizer: S.set },
+    best: { reflectors: best.nr, directors: best.nd, metrics: { D_dBi: dB(m.D), G_dBi: dB(m.G), FB_dB: dB(m.FB), FR_dB: dB(d.fr), Zin_ohm: [m.Zr, m.Zi], SWR: swr, HPBW_E_deg: d.pat.hpbwE, HPBW_H_deg: d.pat.hpbwH, boom_lambda: g.boom },
+      elements: g.names.map((n, i) => ({ name: n, x_lambda: g.xs[i], length_lambda: g.Ls[i], diameter_lambda: g.As[i] * 2 })), convergence: d.check },
+    all_configs: RUN.tasks.filter(t => t.res).map(t => ({ nr: t.nr, nd: t.nd, G_dBi: dB(t.res.m.r.G), D_dBi: dB(t.res.m.r.D), FR_dB: dB(t.res.m.fr), Zin: [t.res.m.r.Zr, t.res.m.r.Zi], boom_lambda: t.res.m.boom, J: t.res.J }))
+  }, null, 1), 'application/json');
+  $('bCopy').onclick = () => {
+    const t = `طراحی یاگی-یودا @ ${S.freq} MHz\nترکیب: ${best.nr} ریفلکتور + ${best.nd} دایرکتور\nبهرهٔ واقعی: ${fmt(dB(m.G))} dBi | D: ${fmt(dB(m.D))} dBi | F/B: ${fmt(dB(m.FB), 1)} dB | F/R: ${fmt(dB(d.fr), 1)} dB\nZin: ${fmt(m.Zr, 1)} ${m.Zi >= 0 ? '+' : '-'} j${fmt(Math.abs(m.Zi), 1)} Ω | SWR: ${fmt(swr)}\nبوم: ${fmt(g.boom * lam / 1000, 2)} m\n` + order.map(i => `${g.names[i]}: x=${fmt((g.xs[i] - x0) * lam, 1)} mm, L=${fmt(g.Ls[i] * lam, 1)} mm, d=${fmt(g.As[i] * 2 * lam, 2)} mm`).join('\n');
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => $('actMsg').textContent = 'کپی شد.', () => $('actMsg').textContent = 'کپی ممکن نشد.');
+  };
+}
+function dl(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+
+/* init */
+updateLive(); go(0);
+</script>
+</body>
+</html>
